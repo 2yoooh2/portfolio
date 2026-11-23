@@ -279,7 +279,7 @@ function scatterPieces(dot) {
   }
 }
 
-document.querySelectorAll('.hero_dot').forEach((dot) => {
+heroDots.forEach((dot) => {
   dot.addEventListener('click', () => {
     if (dot.classList.contains('is-burst')) return; // 터지는 중엔 무시
 
@@ -345,7 +345,7 @@ async function playContactScenes() {
   const secondChars = splitChars(secondMessage);
 
   // 움직임 줄이기 설정이면 마지막 장면만 보여주고 멈춤
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (reduceMotion) {
     [...firstChars, ...secondChars].forEach((span) => span.classList.add('is-shown'));
     firstMessage.classList.add('is-done');
     showCharacter(1);
@@ -431,11 +431,10 @@ function initFullpage() {
       animateWorksPc(origin, destination, direction); // Works 깊이감 · 숫자판 · 제목
       // Works끼리 넘길 때만 고정 WORKS(+띠)를 켜 둠
       // Works ↔ 다른 섹션일 땐 끄고, 섹션 안 WORKS가 섹션과 같이 움직이게
-      const isWorks = (section) => section.item.dataset.key === 'projects';
       setWorksTitleFixed(isWorks(origin) && isWorks(destination));
     },
     // 다 넘어온 뒤 Works면 다시 고정 WORKS로 (섹션 안 WORKS와 자리가 같아서 티 안 남)
-    afterLoad: (origin, destination) => {
+    afterLoad: (_, destination) => {
       setWorksTitleFixed(destination.item.dataset.key === 'projects');
     },
   });
@@ -943,8 +942,12 @@ function revealDetails(section, delay, direction) {
   });
 }
 
+// fullPage.js 섹션(origin · destination)이 Works인지
+function isWorks(section) {
+  return section.item.dataset.key === 'projects';
+}
+
 function animateWorksPc(origin, destination, direction) {
-  const isWorks = (section) => section.item.dataset.key === 'projects';
   if (!isWorks(destination)) return;
   const toIndex = works.indexOf(destination.item);
   const fromIndex = isWorks(origin) ? works.indexOf(origin.item) : -1; // 다른 섹션에서 오면 00부터
@@ -957,19 +960,19 @@ function animateWorksPc(origin, destination, direction) {
   // 천천히 출발하는 곡선: 섹션이 화면에 들어오는 동안(0.3~0.8초) 목업이 확실히 뒤처져 보이게
   // (빨리 출발하면 섹션이 아직 화면 밖일 때 다 따라잡아서 깊이감이 안 보임)
   const ease = 'cubic-bezier(0.55, 0, 0.15, 1)';
-  // [선택자, 거리, 지연, 시간, 덧붙일 변형] → 목업은 넘기는 방향 반대로 살짝 기울고 작았다가 펴짐
+  // [선택자, 거리, 덧붙일 변형] → 목업은 넘기는 방향 반대로 살짝 기울고 작았다가 펴짐
   const layers = [
-    ['.project_mockup', 240, 0, 1500, ` rotate(${dir * -3}deg) scale(0.95)`],
-    ['.project_circle', 80, 0, 1500, ''],
+    ['.project_mockup', 240, ` rotate(${dir * -3}deg) scale(0.95)`],
+    ['.project_circle', 80, ''],
   ];
   // 글: 제목 스크램블(0.25초) 0.1초 뒤 부제 · 설명이 줄마다 → 이어서 VIEW · ROLE · TOOLS가 한 덩어리씩 (넘기는 방향대로)
   const textDelay = 350;
   const lines = revealLinesInOrder(destination.item.querySelectorAll('.project_subtitle, .project_desc p'), textDelay, { direction });
   revealDetails(destination.item, textDelay + lines * LINE_STEP, direction);
-  const destAnimations = layers.map(([selector, distance, delay, duration, extra]) =>
+  const destAnimations = layers.map(([selector, distance, extra]) =>
     destination.item.querySelector(selector)?.animate(
       [{ transform: `translateY(${dir * distance}px)${extra}`, opacity: selector === '.project_circle' ? 1 : 0.2 }, { transform: 'none', opacity: 1 }],
-      { duration: fast(duration), delay: fast(delay), easing: ease, fill: 'backwards' }
+      { duration: fast(1500), easing: ease, fill: 'backwards' }
     )
   );
   clipWhileAnimating(destination.item.querySelector('.project_visual'), destAnimations);
@@ -1446,7 +1449,7 @@ function watchReveal(pairs, enterMargin) {
       if (keywordBox && el.contains(keywordBox)) resetKeywords(); // About 키워드 칠하기도 처음부터
     });
   }, { rootMargin: '-1px' }); // 화면 가장자리에 딱 붙은 섹션(fullPage.js)도 나간 걸로 보게
-  plays.forEach((play, el) => {
+  plays.forEach((_, el) => {
     el.classList.add('reveal');
     enterObserver.observe(el);
     leaveObserver.observe(el);
