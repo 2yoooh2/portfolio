@@ -920,8 +920,10 @@ function clipWhileAnimating(visual, animations) {
 
 function revealDetails(section, delay, direction) {
   const dir = direction === 'up' ? -1 : 1;
-  // 구분선(PC만 보임): 상세 칸보다 살짝 먼저 왼쪽부터 그려짐
-  section.querySelector('.project_details')?.animate(
+  // 구분선(PC만 있음): 상세 칸보다 살짝 먼저 왼쪽부터 그려짐
+  // 모바일에선 부르지 않음: 사파리는 content 없는 ::before도 애니메이션하는 동안 만들어서
+  // 그리드 첫 칸을 차지함 → 칸이 한 칸씩 밀렸다가 끝나면 제자리로 덜컥
+  if (pcQuery.matches) section.querySelector('.project_details')?.animate(
     [{ transform: 'scaleX(0)' }, { transform: 'none' }],
     { duration: fast(800), delay: fast(Math.max(0, delay - 150)), easing: EASE_OUT, fill: 'backwards', pseudoElement: '::before' }
   );
@@ -1192,20 +1194,33 @@ function dropTitle(section) {
   target.dataset.text ??= target.textContent;
   const text = target.dataset.text;
   target.textContent = '';
-  const chars = [...text].map((char) => {
-    const span = document.createElement('span');
-    span.className = 'drop_char';
-    span.setAttribute('aria-hidden', 'true');
-    span.textContent = char;
-    target.appendChild(span);
-    return span;
+  // 단어마다 묶어서(.drop_word) 띄어쓰기에서만 줄이 바뀌게
+  // (글자 span만 늘어놓으면 DRAW MATE처럼 두 줄이 될 때 단어 중간에서 꺾였다가, 끝나고 원래대로 돌아가며 덜컥거림)
+  const chars = [];
+  text.split(/(\s+)/).forEach((part) => {
+    if (!part) return;
+    if (/^\s+$/.test(part)) {
+      target.append(' ');
+      return;
+    }
+    const word = document.createElement('span');
+    word.className = 'drop_word';
+    [...part].forEach((char) => {
+      const span = document.createElement('span');
+      span.className = 'drop_char';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = char;
+      word.appendChild(span);
+      chars.push(span);
+    });
+    target.appendChild(word);
   });
   const animations = chars.map((span, i) => span.animate(
     DROP_FRAMES,
     { duration: fast(DROP_DURATION), delay: fast(i * 55), easing: DROP_EASE, fill: 'backwards' }
   ));
   animations.at(-1).finished.then(() => {
-    if (target.firstChild === chars[0]) target.textContent = text; // 끝나면 원래 글자로 (스크린 리더용)
+    if (target.contains(chars[0])) target.textContent = text; // 끝나면 원래 글자로 (스크린 리더용)
   }).catch(() => {});
 }
 

@@ -1016,6 +1016,10 @@ body.is-menu-open {
   font-size: 14px;
   line-height: 22px;
 }
+/* 모바일에서만 줄바꿈(.only_mo) · PC에서만 보이는 글자(.only_pc) */
+.only_pc {
+  display: none;
+}
 
 .works_deco,
 .works_title {
@@ -2300,6 +2304,12 @@ body.is-menu-open {
     font-size: 16px;
     line-height: 1.4;
   }
+  .only_pc {
+    display: inline;
+  }
+  .only_mo {
+    display: none;
+  }
 
   /* ----- Contact ----- */
   .contact {
@@ -3050,6 +3060,9 @@ body.is-menu-open {
 }
 .line_inner {
   display: inline-block;
+}
+.drop_word {
+  white-space: nowrap;
 }
 .drop_char {
   display: inline-block;
